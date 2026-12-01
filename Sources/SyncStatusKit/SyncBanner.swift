@@ -6,11 +6,17 @@ import SwiftUI
 public struct SyncBanner: View {
     let monitor: SyncMonitor
     let appName: String
+    /// When given, a download shows "n of N" with a bar.
+    let progress: SyncProgress?
 
-    public init(monitor: SyncMonitor, appName: String = SyncBanner.defaultAppName) {
+    public init(monitor: SyncMonitor, appName: String = SyncBanner.defaultAppName, progress: SyncProgress? = nil) {
         self.monitor = monitor
         self.appName = appName
+        self.progress = progress
     }
+
+    /// The progress block, only while an import is showing.
+    private var showsProgress: Bool { status == .syncing && progress != nil }
 
     /// The bundle's display name, for "Keep … open".
     public static var defaultAppName: String {
@@ -28,6 +34,9 @@ public struct SyncBanner: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
+                if showsProgress, let progress {
+                    SyncProgressView(progress: progress)
+                }
                 if let detail {
                     Text(detail)
                         .font(.caption)
@@ -66,7 +75,7 @@ public struct SyncBanner: View {
 
     private var title: String {
         switch status {
-        case .syncing: "Syncing with iCloud…"
+        case .syncing: showsProgress ? "Downloading from iCloud…" : "Syncing with iCloud…"
         case .synced: "Up to date"
         case .failed: "iCloud sync didn't finish"
         case .background(caughtUp: true): "Caught up while charging"
@@ -112,11 +121,12 @@ public struct SyncBanner: View {
 private struct SyncBannerModifier: ViewModifier {
     let monitor: SyncMonitor
     let appName: String
+    let progress: SyncProgress?
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .top, spacing: 0) {
             if monitor.status != .idle {
-                SyncBanner(monitor: monitor, appName: appName)
+                SyncBanner(monitor: monitor, appName: appName, progress: progress)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -127,8 +137,10 @@ private struct SyncBannerModifier: ViewModifier {
 extension View {
     /// Pins the iCloud sync banner above this list while an import runs, on
     /// failure, or while sync is off.
-    public func syncBanner(_ monitor: SyncMonitor, appName: String = SyncBanner.defaultAppName) -> some View {
-        modifier(SyncBannerModifier(monitor: monitor, appName: appName))
+    /// With `progress`, a download shows "n of N" and a bar.
+    public func syncBanner(_ monitor: SyncMonitor, appName: String = SyncBanner.defaultAppName,
+                           progress: SyncProgress? = nil) -> some View {
+        modifier(SyncBannerModifier(monitor: monitor, appName: appName, progress: progress))
     }
 }
 
