@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "diagnosticskit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sphericalwave/DiagnosticsKit.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "ee2af76b9a16c5008f2714b110781edb85260a8b"
+      }
+    }
+  ],
+  "version" : 2
+}
