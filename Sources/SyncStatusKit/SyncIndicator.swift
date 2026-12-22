@@ -31,14 +31,17 @@ public struct SyncIndicatorButton: View {
     let monitor: SyncMonitor
     /// When given, the popover shows "n of N" with a bar during a download.
     let progress: SyncProgress?
+    let problemColor: Color
     @Binding var isPresented: Bool
     let save: () -> Void
 
     /// `save` runs on Sync Now: saving queues an upload for pending edits.
-    public init(monitor: SyncMonitor, progress: SyncProgress? = nil, isPresented: Binding<Bool>,
-                save: @escaping () -> Void) {
+    /// `problemColor` is for bars that orange doesn't show up on.
+    public init(monitor: SyncMonitor, progress: SyncProgress? = nil, problemColor: Color = .orange,
+                isPresented: Binding<Bool>, save: @escaping () -> Void) {
         self.monitor = monitor
         self.progress = progress
+        self.problemColor = problemColor
         _isPresented = isPresented
         self.save = save
     }
@@ -59,13 +62,13 @@ public struct SyncIndicatorButton: View {
         }
     }
 
-    /// Orange for a problem, otherwise the bar's own button color: a fixed one
+    /// `problemColor` for a problem, otherwise the bar's own button color: a fixed one
     /// could vanish on a colored bar. No symbol animation: a pulse redraws
     /// every frame while it runs.
     @ViewBuilder private var icon: some View {
         let image = Image(systemName: monitor.indicatorSymbol ?? "icloud")
         if monitor.indicatorIsProblem {
-            image.foregroundStyle(.orange)
+            image.foregroundStyle(problemColor)
         } else {
             image
         }
@@ -89,6 +92,8 @@ private struct SyncIndicatorDetails: View {
         }
         .padding()
         .frame(width: 300, alignment: .leading)
+        // Not the bar's: Sync Now would be white on white under a white-tinted bar.
+        .tint(.accentColor)
         if #available(iOS 16.4, macOS 13.3, *) {
             details.presentationCompactAdaptation(.popover)
         } else {
@@ -121,6 +126,7 @@ public struct SyncIndicator: View {
 private struct SyncIndicatorModifier: ViewModifier {
     let monitor: SyncMonitor
     let progress: SyncProgress?
+    let problemColor: Color
     let save: () -> Void
     @State private var showsDetail = false
 
@@ -131,7 +137,8 @@ private struct SyncIndicatorModifier: ViewModifier {
         content.toolbar {
             if isShown {
                 ToolbarItem(placement: .navigation) {
-                    SyncIndicatorButton(monitor: monitor, progress: progress, isPresented: $showsDetail, save: save)
+                    SyncIndicatorButton(monitor: monitor, progress: progress, problemColor: problemColor,
+                                        isPresented: $showsDetail, save: save)
                 }
             }
         }
@@ -143,7 +150,7 @@ extension View {
     /// import runs, after a failure, or while sync is off. Tap for the
     /// details and Sync Now. Goes on a root screen, inside its NavigationStack.
     public func syncIndicator(_ monitor: SyncMonitor, progress: SyncProgress? = nil,
-                              save: @escaping () -> Void) -> some View {
-        modifier(SyncIndicatorModifier(monitor: monitor, progress: progress, save: save))
+                              problemColor: Color = .orange, save: @escaping () -> Void) -> some View {
+        modifier(SyncIndicatorModifier(monitor: monitor, progress: progress, problemColor: problemColor, save: save))
     }
 }
