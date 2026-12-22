@@ -47,9 +47,7 @@ public struct SyncIndicatorButton: View {
         Button {
             isPresented = true
         } label: {
-            // No symbol animation: a pulse redraws every frame while it runs.
-            Image(systemName: monitor.indicatorSymbol ?? "icloud")
-                .foregroundStyle(monitor.indicatorIsProblem ? AnyShapeStyle(.orange) : AnyShapeStyle(.tint))
+            icon
                 .frame(minWidth: 32, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -58,6 +56,18 @@ public struct SyncIndicatorButton: View {
         .help(monitor.indicatorLabel)
         .popover(isPresented: $isPresented) {
             SyncIndicatorDetails(monitor: monitor, progress: progress, save: save)
+        }
+    }
+
+    /// Orange for a problem, otherwise the bar's own button color: a fixed one
+    /// could vanish on a colored bar. No symbol animation: a pulse redraws
+    /// every frame while it runs.
+    @ViewBuilder private var icon: some View {
+        let image = Image(systemName: monitor.indicatorSymbol ?? "icloud")
+        if monitor.indicatorIsProblem {
+            image.foregroundStyle(.orange)
+        } else {
+            image
         }
     }
 }
