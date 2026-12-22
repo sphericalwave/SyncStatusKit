@@ -135,9 +135,11 @@ private struct SyncBannerModifier: ViewModifier {
 }
 
 extension View {
+    /// The old full-width banner; the standard is `.syncIndicator` since 2026-12-05.
     /// Pins the iCloud sync banner above this list while an import runs, on
     /// failure, or while sync is off.
     /// With `progress`, a download shows "n of N" and a bar.
+    @available(*, deprecated, message: "Use .syncIndicator(_:save:) inside the NavigationStack")
     public func syncBanner(_ monitor: SyncMonitor, appName: String = SyncBanner.defaultAppName,
                            progress: SyncProgress? = nil) -> some View {
         modifier(SyncBannerModifier(monitor: monitor, appName: appName, progress: progress))

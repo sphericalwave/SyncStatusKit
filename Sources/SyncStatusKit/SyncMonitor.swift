@@ -50,6 +50,9 @@ public final class SyncMonitor {
     public private(set) var lastSynced: Date?
     /// Why the last event failed; cleared by the next success.
     public private(set) var lastError: String?
+    /// The last upload failed and nothing has succeeded since: recent changes
+    /// may not have reached iCloud.
+    public private(set) var lastUploadFailed = false
     /// Set when the app opened its store without sync.
     public private(set) var offReason: String?
     public private(set) var lastBackgroundRun: BackgroundRun?
@@ -155,7 +158,9 @@ public final class SyncMonitor {
                 defaults.set(endedAt, forKey: Self.lastSyncedKey)
             }
             lastError = nil
+            if lastUploadFailed { lastUploadFailed = false }
         } else {
+            if activity == .uploading { lastUploadFailed = true }
             lastError = error?.localizedDescription ?? "iCloud sync didn't finish."
             log?.error("Sync", "CloudKit \(Self.name(of: activity)) failed", error: error)
         }

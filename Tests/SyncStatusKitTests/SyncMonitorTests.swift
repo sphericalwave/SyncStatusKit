@@ -56,6 +56,26 @@ final class SyncMonitorTests: XCTestCase {
         XCTAssertEqual(m.status, .failed)
     }
 
+    func testIndicatorIsSilentUnlessThereIsSomethingToSay() {
+        let m = monitor()
+        XCTAssertNil(m.indicatorSymbol)
+        m.apply(id: UUID(), activity: .downloading, endedAt: .now, succeeded: true, error: nil)
+        XCTAssertNil(m.indicatorSymbol, "up to date is silent")
+        m.apply(id: UUID(), activity: .connecting, endedAt: .now, succeeded: false, error: nil)
+        XCTAssertNil(m.indicatorSymbol, "signed out of iCloud isn't a nag")
+        m.markOff(reason: "test")
+        XCTAssertEqual(m.indicatorSymbol, "icloud.slash")
+    }
+
+    func testIndicatorShowsAFailedUploadUntilTheNextSuccess() {
+        let m = monitor()
+        m.apply(id: UUID(), activity: .uploading, endedAt: .now, succeeded: false, error: nil)
+        XCTAssertEqual(m.indicatorSymbol, "exclamationmark.icloud")
+        XCTAssertTrue(m.indicatorIsProblem)
+        m.apply(id: UUID(), activity: .uploading, endedAt: .now, succeeded: true, error: nil)
+        XCTAssertNil(m.indicatorSymbol)
+    }
+
     func testOffStaysOff() {
         let m = monitor()
         m.markOff(reason: "test")
